@@ -930,12 +930,83 @@
       background: #fff;
       border-radius: 24px;
       border: 3px solid #93c5fd;
-      max-width: 680px;
+      max-width: 760px;
       width: 100%;
-      max-height: 85vh;
+      max-height: 88vh;
       overflow-y: auto;
       padding: 22px;
       box-shadow: 0 24px 48px rgba(0,0,0,0.25);
+    }
+    .modal-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+    .modal-tab-btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 9px 10px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #475569;
+      cursor: pointer;
+    }
+    .modal-tab-btn.active {
+      background: #fff;
+      color: #1e40af;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi-box {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .kpi-val {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #1e3a8a;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-lbl {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .sync-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .text-field, .text-area {
+      width: 100%;
+      padding: 9px 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #0f172a;
+      background: #fff;
+      outline: none;
+    }
+    .text-field:focus, .text-area:focus {
+      border-color: var(--primary);
     }
 
     /* CONFETTI CANVAS */
@@ -977,8 +1048,8 @@
           <span id="hdr-stars" class="tabular">0</span>
         </div>
         <button class="stat-pill stat-hist" onclick="openHistoryModal()">
-          <span>📜</span>
-          <span>Lịch sử thi (<span id="hdr-exams-count" class="tabular">0</span>)</span>
+          <span>📊</span>
+          <span>Thống kê & Đồng bộ (<span id="hdr-exams-count" class="tabular">0</span>)</span>
         </button>
         <button id="sound-toggle" class="btn-icon" onclick="toggleSound()" title="Bật/Tắt âm thanh">🔊</button>
       </div>
@@ -1183,16 +1254,104 @@
     Ứng dụng học Toán Tiểu học Lớp 1 – 2 – 3 bám sát Chương trình GDPT 2018 & Thông tư 27/2020/TT-BGDĐT (Chạy trực tiếp trên trình duyệt, không cần kết nối mạng).
   </footer>
 
-  <!-- MODAL: LỊCH SỬ ĐIỂM THI -->
+  <!-- MODAL: THỐNG KÊ, LỊCH SỬ & ĐỒNG BỘ LIÊN MÁY -->
   <div id="modal-history" class="modal-backdrop hidden" onclick="if(event.target===this) closeHistoryModal()">
     <div class="modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:900; color:#1e3a8a;">📜 Lịch Sử Kiểm Tra & Sao Tích Lũy</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px;">
+        <div>
+          <h3 style="margin:0; font-size:1.2rem; font-weight:900; color:#1e3a8a;">📊 Thống Kê, Lịch Sử Thi & Đồng Bộ Nhiều Máy</h3>
+          <div style="font-size:0.78rem; font-weight:700; color:#475569;">Gộp kết quả từ máy con sang máy bố mẹ bằng Link/Mã hoặc tự động qua Google Sheets</div>
+        </div>
         <button class="btn-icon" onclick="closeHistoryModal()">✕</button>
       </div>
-      <div id="history-body"></div>
-      <div style="display:flex; justify-content:space-between; margin-top:16px; gap:10px;">
-        <button class="btn btn-rose" style="padding:8px 14px; font-size:0.85rem;" onclick="clearStorageData()">🗑️ Xoá dữ liệu</button>
+
+      <div id="sync-alert-banner" class="hidden" style="background:#ecfdf5; border:2px solid #34d399; color:#065f46; border-radius:12px; padding:10px 12px; font-weight:800; font-size:0.86rem; margin-bottom:12px;"></div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab-btn active" id="mtab-btn-stats" onclick="switchHistoryTab('stats')">📈 Thống kê & Lịch sử</button>
+        <button class="modal-tab-btn" id="mtab-btn-transfer" onclick="switchHistoryTab('transfer')">🔗 Gộp từ máy khác</button>
+        <button class="modal-tab-btn" id="mtab-btn-cloud" onclick="switchHistoryTab('cloud')">☁️ Đồng bộ Google Sheets</button>
+      </div>
+
+      <!-- TAB 1: THỐNG KÊ & LỊCH SỬ -->
+      <div id="mtab-stats">
+        <div id="history-kpi-grid" class="kpi-grid"></div>
+        <div id="history-body"></div>
+      </div>
+
+      <!-- TAB 2: CHUYỂN / GỘP KẾT QUẢ QUA LINK, MÃ HOẶC FILE -->
+      <div id="mtab-transfer" class="hidden">
+        <div class="sync-box">
+          <div style="font-weight:900; color:#1e3a8a; margin-bottom:6px;">📤 Trên máy của Con (Gửi kết quả cho Bố Mẹ):</div>
+          <p style="margin:0 0 10px; font-size:0.84rem; font-weight:700; color:#475569;">
+            Bấm nút bên dưới để tạo <strong>Link đồng bộ</strong> gửi qua Zalo/Messenger. Bố mẹ chỉ cần mở link đó là toàn bộ điểm thi sẽ tự động gộp vào máy Bố Mẹ!
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <input type="text" id="student-name-input" class="text-field" style="flex:1; min-width:170px;" placeholder="Tên bé (VD: Minh Anh)" oninput="updateStudentName(this.value)">
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-primary" style="padding:9px 14px; font-size:0.86rem;" onclick="copySyncLink()">🔗 Copy Link gửi Bố Mẹ</button>
+            <button class="btn btn-emerald" style="padding:9px 14px; font-size:0.86rem;" onclick="copySyncCode()">📋 Copy Mã đồng bộ</button>
+            <button class="btn btn-ghost" style="padding:9px 14px; font-size:0.86rem;" onclick="downloadHistoryJson()">💾 Tải file .json</button>
+          </div>
+          <div id="sync-copy-status" style="font-size:0.8rem; font-weight:800; color:#059669; margin-top:6px;"></div>
+        </div>
+
+        <div class="sync-box" style="background:#fffbeb; border-color:#fcd34d;">
+          <div style="font-weight:900; color:#92400e; margin-bottom:6px;">📥 Trên máy Bố Mẹ (Nhận & Gộp kết quả từ máy khác):</div>
+          <p style="margin:0 0 8px; font-size:0.84rem; font-weight:700; color:#475569;">
+            Dán <strong>Link đồng bộ</strong> hoặc <strong>Mã đồng bộ</strong> con vừa gửi vào ô dưới (dữ liệu cũ không bị mất, hệ thống tự lọc trùng):
+          </p>
+          <textarea id="sync-import-input" class="text-area" rows="3" placeholder="Dán Link hoặc Mã đồng bộ vào đây..."></textarea>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center;">
+            <button class="btn btn-amber" style="padding:9px 16px; font-size:0.88rem;" onclick="importSyncFromInput()">📥 Gộp kết quả ngay</button>
+            <label class="btn btn-ghost" style="padding:9px 14px; font-size:0.84rem; cursor:pointer;">
+              📂 Hoặc chọn file .json
+              <input type="file" accept=".json,application/json" style="display:none;" onchange="importHistoryFile(event)">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ĐỒNG BỘ TỰ ĐỘNG QUA GOOGLE SHEETS -->
+      <div id="mtab-cloud" class="hidden">
+        <div class="sync-box" style="background:#eff6ff; border-color:#93c5fd;">
+          <div style="font-weight:900; color:#1e3a8a; margin-bottom:6px;">☁️ Tự động lưu & Thống kê từ mọi máy qua Google Sheets (Miễn phí 100%)</div>
+          <p style="margin:0 0 10px; font-size:0.82rem; font-weight:700; color:#334155;">
+            Khi cấu hình xong, con làm bài ở <strong>bất kỳ điện thoại, iPad hay máy tính nào</strong>, kết quả sẽ tự động gửi thẳng về Google Sheet của Bố Mẹ!
+          </p>
+          <div style="margin-bottom:8px;">
+            <label style="font-size:0.8rem; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">Tên bé hiển thị trên bảng thống kê:</label>
+            <input type="text" id="cloud-student-name" class="text-field" placeholder="VD: Bé Minh Anh" oninput="updateStudentName(this.value)">
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="font-size:0.8rem; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">Google Apps Script Web App URL:</label>
+            <input type="text" id="cloud-webhook-url" class="text-field" placeholder="Dán link Web App (script.google.com/macros/s/.../exec)">
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-primary" style="padding:9px 14px; font-size:0.85rem;" onclick="saveCloudConfig()">💾 Lưu cấu hình Cloud</button>
+            <button class="btn btn-emerald" style="padding:9px 14px; font-size:0.85rem;" onclick="pullCloudHistory()">🔄 Tải thống kê từ Google Sheets</button>
+            <button class="btn btn-amber" style="padding:9px 14px; font-size:0.85rem;" onclick="copyCloudSetupLink()">🔗 Tạo link cài sẵn cho máy con</button>
+          </div>
+          <div id="cloud-status-msg" style="font-size:0.8rem; font-weight:800; color:#1e40af; margin-top:8px;"></div>
+        </div>
+
+        <div class="sync-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+            <strong style="font-size:0.86rem; color:#0f172a;">🛠️ Hướng dẫn tạo Google Sheets trong 2 phút:</strong>
+            <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.78rem;" onclick="copyAppsScriptCode()">📋 Copy code Apps Script</button>
+          </div>
+          <ol style="margin:0; padding-left:18px; font-size:0.8rem; font-weight:700; color:#475569; line-height:1.55;">
+            <li>Tạo 1 Google Sheet mới → Chọn menu <strong>Tiện ích mở rộng (Extensions) → Apps Script</strong>.</li>
+            <li>Xoá code cũ, dán đoạn code vừa Copy vào → Bấm Lưu.</li>
+            <li>Chọn <strong>Triển khai (Deploy) → Tùy chọn triển khai mới → Loại: Ứng dụng web (Web app)</strong>, quyền truy cập: <strong>Bất kỳ ai (Anyone)</strong> → Copy URL dán vào ô trên.</li>
+            <li>Bấm <strong>"Tạo link cài sẵn cho máy con"</strong> và gửi cho máy con mở 1 lần là xong!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-top:14px; gap:10px;">
+        <button class="btn btn-rose" style="padding:8px 14px; font-size:0.85rem;" onclick="clearStorageData()">🗑️ Xoá dữ liệu máy này</button>
         <button class="btn btn-primary" style="padding:8px 18px; font-size:0.9rem;" onclick="closeHistoryModal()">Đóng</button>
       </div>
     </div>
@@ -3754,11 +3913,20 @@
             practiceLevel: parsed.practiceLevel !== undefined ? parsed.practiceLevel : 0,
             examSetId: parsed.examSetId || 'set1',
             stars: parsed.stars || 0,
+            practiceTotal: parsed.practiceTotal || 0,
+            practiceCorrect: parsed.practiceCorrect || 0,
+            studentName: parsed.studentName || 'Bé yêu',
+            cloudUrl: parsed.cloudUrl || '',
+            mergedSyncIds: Array.isArray(parsed.mergedSyncIds) ? parsed.mergedSyncIds : [],
             history: Array.isArray(parsed.history) ? parsed.history : []
           };
         }
       } catch (e) {}
-      return { grade: 1, semester: 'all', practiceLevel: 0, examSetId: 'set1', stars: 0, history: [] };
+      return {
+        grade: 1, semester: 'all', practiceLevel: 0, examSetId: 'set1',
+        stars: 0, practiceTotal: 0, practiceCorrect: 0,
+        studentName: 'Bé yêu', cloudUrl: '', mergedSyncIds: [], history: []
+      };
     }
 
     function saveStorage() {
@@ -4043,18 +4211,20 @@
     function finalizePracticeAnswer(isCorrect) {
       pracSession.answered = true;
       pracSession.total++;
+      appState.practiceTotal = (appState.practiceTotal || 0) + 1;
       if (isCorrect) {
         pracSession.correct++;
         pracSession.streak++;
         appState.stars += 1;
-        saveStorage();
-        updateHeader();
+        appState.practiceCorrect = (appState.practiceCorrect || 0) + 1;
         SoundFX.playCorrect();
         if (pracSession.streak % 3 === 0) launchConfetti(40);
       } else {
         pracSession.streak = 0;
         SoundFX.playWrong();
       }
+      saveStorage();
+      updateHeader();
 
       document.getElementById('prac-correct-num').textContent = pracSession.correct;
       document.getElementById('prac-total-num').textContent = pracSession.total;
@@ -4376,18 +4546,26 @@
       const spentSec = examSession.totalSeconds - Math.max(0, examSession.secondsLeft);
       const spentMin = Math.floor(spentSec / 60), spentRem = spentSec % 60;
 
-      appState.stars += bonusStars;
-      appState.history.unshift({
+      const record = {
+        uid: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        ts: Date.now(),
         date: new Date().toLocaleString('vi-VN'),
+        student: appState.studentName || 'Bé yêu',
+        device: detectDeviceLabel(),
         grade: examSession.grade,
         semester: semLabel(examSession.semester),
         setName: examSession.setName || 'Đề 01',
         score: totalScore,
-        rank: rankText
-      });
-      if (appState.history.length > 30) appState.history.pop();
+        rank: rankText,
+        spent: `${spentMin}p${spentRem}s`
+      };
+
+      appState.stars += bonusStars;
+      appState.history.unshift(record);
+      if (appState.history.length > 100) appState.history.pop();
       saveStorage();
       updateHeader();
+      pushRecordToCloud(record);
 
       // Render Summary
       const summaryCard = document.getElementById('report-summary-card');
@@ -4466,26 +4644,382 @@
       showView('report');
     }
 
-    /* ---------------- HISTORY MODAL ---------------- */
-    function openHistoryModal() {
-      const body = document.getElementById('history-body');
-      if (appState.history.length === 0) {
-        body.innerHTML = `<p style="text-align:center; font-weight:700; color:var(--ink-muted); padding:24px 0;">Chưa có bài thi định kỳ nào được ghi nhận. Bé hãy thử làm một đề thi nhé!</p>`;
+    /* ---------------- HISTORY, STATS & CROSS-DEVICE SYNC ---------------- */
+    function detectDeviceLabel() {
+      const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+      if (/iPad/i.test(ua)) return 'iPad';
+      if (/iPhone/i.test(ua)) return 'iPhone';
+      if (/Android/i.test(ua)) return /Mobile/i.test(ua) ? 'Điện thoại Android' : 'Máy tính bảng';
+      return 'Máy tính';
+    }
+
+    function utf8ToB64(str) {
+      return btoa(unescape(encodeURIComponent(str)));
+    }
+    function b64ToUtf8(b64) {
+      return decodeURIComponent(escape(atob(b64)));
+    }
+
+    function updateStudentName(val) {
+      appState.studentName = (val || '').trim() || 'Bé yêu';
+      saveStorage();
+      const el1 = document.getElementById('student-name-input');
+      const el2 = document.getElementById('cloud-student-name');
+      if (el1 && el1.value !== val) el1.value = val;
+      if (el2 && el2.value !== val) el2.value = val;
+    }
+
+    function switchHistoryTab(tabName) {
+      ['stats', 'transfer', 'cloud'].forEach(t => {
+        document.getElementById(`mtab-${t}`).classList.toggle('hidden', t !== tabName);
+        document.getElementById(`mtab-btn-${t}`).classList.toggle('active', t === tabName);
+      });
+    }
+
+    function openHistoryModal(defaultTab = 'stats', bannerText = '') {
+      renderHistoryStatsUI();
+      const sInput = document.getElementById('student-name-input');
+      const cInput = document.getElementById('cloud-student-name');
+      const wInput = document.getElementById('cloud-webhook-url');
+      if (sInput) sInput.value = appState.studentName || 'Bé yêu';
+      if (cInput) cInput.value = appState.studentName || 'Bé yêu';
+      if (wInput) wInput.value = appState.cloudUrl || '';
+
+      const banner = document.getElementById('sync-alert-banner');
+      if (bannerText) {
+        banner.textContent = bannerText;
+        banner.classList.remove('hidden');
       } else {
-        body.innerHTML = appState.history.map((h, i) => `
+        banner.classList.add('hidden');
+      }
+
+      switchHistoryTab(defaultTab);
+      document.getElementById('modal-history').classList.remove('hidden');
+    }
+
+    function renderHistoryStatsUI() {
+      const hist = appState.history || [];
+      const totalExams = hist.length;
+      const avgScore = totalExams ? (hist.reduce((s, h) => s + Number(h.score || 0), 0) / totalExams) : 0;
+      const maxScore = totalExams ? Math.max(...hist.map(h => Number(h.score || 0))) : 0;
+      const httCount = hist.filter(h => h.rank === 'Hoàn thành tốt').length;
+
+      document.getElementById('history-kpi-grid').innerHTML = `
+        <div class="kpi-box">
+          <div class="kpi-val">${totalExams}</div>
+          <div class="kpi-lbl">Tổng bài đã thi</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val">${totalExams ? String(Math.round(avgScore * 10) / 10).replace('.', ',') : '—'}</div>
+          <div class="kpi-lbl">Điểm trung bình</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val" style="color:#059669;">${totalExams ? String(maxScore).replace('.', ',') : '—'}</div>
+          <div class="kpi-lbl">Điểm cao nhất</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val" style="color:#d97706;">${appState.stars || 0} ⭐</div>
+          <div class="kpi-lbl">Sao (${appState.practiceCorrect || 0}/${appState.practiceTotal || 0} câu luyện)</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val" style="color:#7c3aed;">${httCount}</div>
+          <div class="kpi-lbl">Hoàn thành tốt</div>
+        </div>
+      `;
+
+      const body = document.getElementById('history-body');
+      if (hist.length === 0) {
+        body.innerHTML = `<p style="text-align:center; font-weight:700; color:var(--ink-muted); padding:20px 0;">Chưa có bài thi định kỳ nào trên máy này. Con có thể làm bài thi hoặc Bố Mẹ sang tab <strong>🔗 Gộp từ máy khác</strong> để nhập kết quả!</p>`;
+      } else {
+        body.innerHTML = hist.map((h, i) => `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; border:2px solid #e2e8f0; margin-bottom:8px; background:#f8fafc;">
             <div>
-              <div style="font-weight:900; color:#1e3a8a;">#${i + 1}. Toán Lớp ${h.grade} — ${h.semester}</div>
-              <div style="font-size:0.78rem; font-weight:700; color:#475569;">📋 ${h.setName || 'Kiểm tra định kỳ'} • 🕒 ${h.date}</div>
+              <div style="font-weight:900; color:#1e3a8a;">
+                #${i + 1}. Toán Lớp ${h.grade} — ${h.semester}
+                ${h.student ? `<span class="badge badge-violet" style="margin-left:4px;">👤 ${h.student}${h.device ? ' • ' + h.device : ''}</span>` : ''}
+              </div>
+              <div style="font-size:0.78rem; font-weight:700; color:#475569;">
+                📋 ${h.setName || 'Kiểm tra định kỳ'} • 🕒 ${h.date}${h.spent ? ' • ⏱️ ' + h.spent : ''}
+              </div>
             </div>
-            <div style="text-align:right;">
+            <div style="text-align:right; flex-shrink:0;">
               <div style="font-size:1.1rem; font-weight:900; color:#0f172a;">${String(h.score).replace('.', ',')} / 10 đ</div>
               <span class="badge ${h.score >= 8 ? 'badge-green' : h.score >= 5 ? 'badge-blue' : 'badge-rose'}">${h.rank}</span>
             </div>
           </div>
         `).join('');
       }
-      document.getElementById('modal-history').classList.remove('hidden');
+    }
+
+    function buildCompactSyncPayload() {
+      return {
+        v: 1,
+        sid: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        st: appState.stars || 0,
+        pt: appState.practiceTotal || 0,
+        pc: appState.practiceCorrect || 0,
+        sn: appState.studentName || 'Bé yêu',
+        h: (appState.history || []).slice(0, 40).map(x => ({
+          u: x.uid || `${x.date}|${x.grade}|${x.setName}|${x.score}`,
+          t: x.ts || 0,
+          d: x.date,
+          s: x.student || appState.studentName || 'Bé yêu',
+          dv: x.device || '',
+          g: x.grade,
+          sm: x.semester,
+          n: x.setName,
+          sc: x.score,
+          r: x.rank,
+          sp: x.spent || ''
+        }))
+      };
+    }
+
+    function copyTextSafe(text, msgElId, okMsg) {
+      const el = document.getElementById(msgElId);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          if (el) el.textContent = okMsg;
+        }).catch(() => {
+          window.prompt('Hãy copy đoạn dưới đây (Ctrl+C):', text);
+        });
+      } else {
+        window.prompt('Hãy copy đoạn dưới đây (Ctrl+C):', text);
+      }
+    }
+
+    function copySyncLink() {
+      const code = utf8ToB64(JSON.stringify(buildCompactSyncPayload()));
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      const fullLink = `${baseUrl}?sync=${encodeURIComponent(code)}`;
+      copyTextSafe(fullLink, 'sync-copy-status', '✅ Đã copy Link đồng bộ! Gửi link này qua Zalo/Messenger cho Bố Mẹ mở là gộp tự động.');
+    }
+
+    function copySyncCode() {
+      const code = utf8ToB64(JSON.stringify(buildCompactSyncPayload()));
+      copyTextSafe(code, 'sync-copy-status', '✅ Đã copy Mã đồng bộ! Dán mã này sang máy Bố Mẹ ở mục Gộp từ máy khác.');
+    }
+
+    function downloadHistoryJson() {
+      const dataStr = JSON.stringify(buildCompactSyncPayload(), null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `toan-tieu-hoc-${(appState.studentName || 'be').replace(/\s+/g, '-')}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      document.getElementById('sync-copy-status').textContent = '✅ Đã tải file sao lưu kết quả (.json)!';
+    }
+
+    function mergeExternalPayload(payload) {
+      if (!payload || !Array.isArray(payload.h)) return { added: 0 };
+      const existingKeys = new Set(appState.history.map(x => x.uid || `${x.date}|${x.grade}|${x.setName}|${x.score}`));
+      let added = 0;
+      payload.h.forEach(item => {
+        const key = item.u || `${item.d}|${item.g}|${item.n}|${item.sc}`;
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          appState.history.push({
+            uid: key,
+            ts: item.t || 0,
+            date: item.d || '',
+            student: item.s || payload.sn || 'Bé yêu',
+            device: item.dv || '',
+            grade: item.g,
+            semester: item.sm,
+            setName: item.n,
+            score: Number(item.sc),
+            rank: item.r,
+            spent: item.sp || ''
+          });
+          added++;
+        }
+      });
+
+      appState.history.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      if (appState.history.length > 150) appState.history = appState.history.slice(0, 150);
+
+      if (payload.sid && !appState.mergedSyncIds.includes(payload.sid)) {
+        appState.mergedSyncIds.push(payload.sid);
+        if (added > 0 || appState.stars === 0) {
+          appState.stars = Math.max(appState.stars || 0, payload.st || 0) + (appState.stars > 0 && added > 0 ? Math.min(payload.st || 0, added * 10) : 0);
+        }
+        appState.practiceTotal = (appState.practiceTotal || 0) + (payload.pt || 0);
+        appState.practiceCorrect = (appState.practiceCorrect || 0) + (payload.pc || 0);
+      }
+
+      saveStorage();
+      updateHeader();
+      return { added };
+    }
+
+    function parseSyncText(raw) {
+      let txt = (raw || '').trim();
+      if (!txt) return null;
+      if (txt.includes('sync=')) {
+        try {
+          const idx = txt.indexOf('sync=');
+          txt = decodeURIComponent(txt.slice(idx + 5).split('&')[0].split('#')[0]);
+        } catch (e) {}
+      }
+      if (txt.startsWith('{')) return JSON.parse(txt);
+      return JSON.parse(b64ToUtf8(txt));
+    }
+
+    function importSyncFromInput() {
+      const raw = document.getElementById('sync-import-input').value;
+      try {
+        const payload = parseSyncText(raw);
+        const { added } = mergeExternalPayload(payload);
+        document.getElementById('sync-import-input').value = '';
+        openHistoryModal('stats', `✅ Đã gộp thành công ${added} bài thi mới vào bảng thống kê!`);
+      } catch (e) {
+        alert('Mã hoặc Link đồng bộ chưa đúng định dạng. Vui lòng copy lại toàn bộ Link/Mã nhé!');
+      }
+    }
+
+    function importHistoryFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const payload = JSON.parse(reader.result);
+          const { added } = mergeExternalPayload(payload);
+          openHistoryModal('stats', `✅ Đã nhập từ file và gộp thành công ${added} bài thi mới!`);
+        } catch (e) {
+          alert('File .json không hợp lệ!');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    /* --- CLOUD SYNC (GOOGLE APPS SCRIPT WEBHOOK) --- */
+    function saveCloudConfig() {
+      const url = (document.getElementById('cloud-webhook-url').value || '').trim();
+      const name = (document.getElementById('cloud-student-name').value || '').trim() || 'Bé yêu';
+      appState.cloudUrl = url;
+      appState.studentName = name;
+      saveStorage();
+      document.getElementById('cloud-status-msg').textContent = url
+        ? `✅ Đã lưu cấu hình Cloud cho "${name}". Mọi bài thi mới sẽ tự động gửi lên Google Sheets!`
+        : 'ℹ️ Đã xoá liên kết Cloud.';
+    }
+
+    function pushRecordToCloud(record) {
+      if (!appState.cloudUrl) return;
+      try {
+        fetch(appState.cloudUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(record)
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    async function pullCloudHistory() {
+      const url = (document.getElementById('cloud-webhook-url').value || appState.cloudUrl || '').trim();
+      const statusEl = document.getElementById('cloud-status-msg');
+      if (!url) {
+        statusEl.textContent = '⚠️ Vui lòng dán Google Apps Script Web App URL trước.';
+        return;
+      }
+      statusEl.textContent = '⏳ Đang tải thống kê từ Google Sheets...';
+      try {
+        const resp = await fetch(url);
+        const rows = await resp.json();
+        if (!Array.isArray(rows)) throw new Error('Invalid JSON');
+        const payload = {
+          v: 1,
+          h: rows.map(r => ({
+            u: r.uid || `${r.date}|${r.grade}|${r.setName}|${r.score}|${r.student}`,
+            t: Number(r.ts || 0),
+            d: r.date || '',
+            s: r.student || 'Bé yêu',
+            dv: r.device || '',
+            g: Number(r.grade || 1),
+            sm: r.semester || 'Cả năm',
+            n: r.setName || 'Đề thi',
+            sc: Number(r.score || 0),
+            r: r.rank || '',
+            sp: r.spent || ''
+          }))
+        };
+        const { added } = mergeExternalPayload(payload);
+        openHistoryModal('stats', `☁️ Đã đồng bộ từ Google Sheets: gộp thêm ${added} bài thi từ các máy!`);
+      } catch (e) {
+        statusEl.textContent = '❌ Không tải được dữ liệu (hãy kiểm tra lại quyền truy cập Web App là "Anyone" và hàm doGet).';
+      }
+    }
+
+    function copyCloudSetupLink() {
+      const url = (document.getElementById('cloud-webhook-url').value || appState.cloudUrl || '').trim();
+      const name = (document.getElementById('cloud-student-name').value || appState.studentName || 'Bé yêu').trim();
+      if (!url) {
+        document.getElementById('cloud-status-msg').textContent = '⚠️ Hãy dán Google Apps Script URL rồi lưu trước khi tạo link cho máy con!';
+        return;
+      }
+      const cfg = utf8ToB64(JSON.stringify({ sn: name, cu: url }));
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      copyTextSafe(`${baseUrl}?cfg=${encodeURIComponent(cfg)}`, 'cloud-status-msg', '✅ Đã copy Link cài đặt! Mở link này trên iPad/máy của con 1 lần để tự bật đồng bộ.');
+    }
+
+    function copyAppsScriptCode() {
+      const code = `function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["uid","ts","date","student","device","grade","semester","setName","score","rank","spent"]);
+  }
+  var d = JSON.parse(e.postData.contents);
+  sheet.appendRow([d.uid, d.ts, d.date, d.student, d.device, d.grade, d.semester, d.setName, d.score, d.rank, d.spent]);
+  return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return ContentService.createTextOutput("[]").setMimeType(ContentService.MimeType.JSON);
+  var headers = values[0], out = [];
+  for (var i = 1; i < values.length; i++) {
+    var obj = {};
+    for (var j = 0; j < headers.length; j++) obj[headers[j]] = values[i][j];
+    out.push(obj);
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}`;
+      copyTextSafe(code, 'cloud-status-msg', '✅ Đã copy code Google Apps Script! Hãy dán vào Apps Script của Google Sheet.');
+    }
+
+    function handleUrlSyncParams() {
+      if (typeof window === 'undefined' || !window.location || !window.location.search) return;
+      const params = new URLSearchParams(window.location.search);
+      const syncCode = params.get('sync');
+      const cfgCode = params.get('cfg');
+      if (syncCode) {
+        try {
+          const payload = parseSyncText(syncCode);
+          const { added } = mergeExternalPayload(payload);
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+          openHistoryModal('stats', `✅ Đã nhận và gộp ${added} bài thi từ máy khác (${payload.sn || 'Bé'})!`);
+        } catch (e) {}
+      } else if (cfgCode) {
+        try {
+          const cfg = JSON.parse(b64ToUtf8(cfgCode));
+          if (cfg.sn) appState.studentName = cfg.sn;
+          if (cfg.cu) appState.cloudUrl = cfg.cu;
+          saveStorage();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+          openHistoryModal('cloud', `☁️ Đã kích hoạt đồng bộ tự động Google Sheets cho bé "${appState.studentName}"!`);
+        } catch (e) {}
+      }
     }
 
     function closeHistoryModal() {
@@ -4493,17 +5027,21 @@
     }
 
     function clearStorageData() {
-      if (confirm('Bạn có chắc muốn xoá toàn bộ lịch sử thi và số sao tích lũy không?')) {
+      if (confirm('Bạn có chắc muốn xoá toàn bộ lịch sử thi và số sao tích lũy trên máy này không?')) {
         appState.stars = 0;
+        appState.practiceTotal = 0;
+        appState.practiceCorrect = 0;
+        appState.mergedSyncIds = [];
         appState.history = [];
         saveStorage();
         updateHeader();
-        openHistoryModal();
+        openHistoryModal('stats');
       }
     }
 
     // Khởi tạo ứng dụng
     renderHome();
+    handleUrlSyncParams();
   </script>
 </body>
 </html>
