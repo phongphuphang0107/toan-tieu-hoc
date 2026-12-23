@@ -1090,6 +1090,20 @@
             </div>
           </div>
         </div>
+
+        <!-- THANH NHẬP NHANH MÃ GIA ĐÌNH (ĐỒNG BỘ NHIỀU MÁY) -->
+        <div style="margin-top:14px; padding:10px 14px; background:linear-gradient(135deg, #ecfdf5, #eff6ff); border:2px solid #93c5fd; border-radius:16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex:1;">
+            <span style="font-weight:900; font-size:0.88rem; color:#1e3a8a;">👨‍👩‍👧 Mã gia đình:</span>
+            <input type="text" id="home-family-code" class="text-field" style="width:155px; padding:7px 10px; font-size:0.88rem;" placeholder="VD: minhanh2026" oninput="appState.sbFamilyCode = normFamilyCode(this.value); saveStorage();">
+            <span style="font-weight:800; font-size:0.85rem; color:#334155;">🧒 Tên bé:</span>
+            <input type="text" id="home-student-name" class="text-field" style="width:145px; padding:7px 10px; font-size:0.88rem;" placeholder="Bé Minh Anh" oninput="updateStudentName(this.value)">
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="home-sync-badge" class="badge badge-amber">Chưa bật Cloud</span>
+            <button type="button" class="btn btn-emerald" style="padding:8px 14px; font-size:0.85rem;" onclick="quickConnectFamilySync()">⚡ Kết nối / Đồng bộ</button>
+          </div>
+        </div>
       </div>
 
       <!-- KHU VỰC 2 & KHU VỰC 3 -->
@@ -1350,19 +1364,20 @@
             <button class="btn btn-emerald" style="padding:9px 14px; font-size:0.86rem;" onclick="saveAndSyncSupabase()">💾 Lưu & Đồng bộ 2 chiều ngay</button>
             <button class="btn btn-primary" style="padding:9px 14px; font-size:0.86rem;" onclick="syncSupabaseTwoWay(false)">🔄 Tải lại từ DB</button>
             <button class="btn btn-amber" style="padding:9px 14px; font-size:0.86rem;" onclick="copySupabaseSetupLink()">🔗 Copy Link cài nhanh máy khác</button>
+            <button class="btn btn-ghost" style="padding:9px 14px; font-size:0.84rem;" onclick="copyDefaultSupabaseSnippet()">📦 Copy cấu hình nhúng sẵn vào Git</button>
           </div>
           <div id="sb-status-msg" style="font-size:0.82rem; font-weight:800; color:#065f46; margin-top:8px;"></div>
         </div>
 
         <div class="sync-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-            <strong style="font-size:0.86rem; color:#0f172a;">🛠️ Cài đặt Supabase miễn phí (1 lần duy nhất trong 2 phút):</strong>
+            <strong style="font-size:0.86rem; color:#0f172a;">🛠️ Cách để mọi máy CHỈ CẦN gõ "Mã gia đình" (không cần cài lại):</strong>
             <button class="btn btn-primary" style="padding:6px 12px; font-size:0.8rem;" onclick="copySupabaseSql()">📋 Copy SQL tạo bảng (1 click)</button>
           </div>
           <ol style="margin:0; padding-left:18px; font-size:0.8rem; font-weight:700; color:#475569; line-height:1.55;">
-            <li>Đăng nhập Supabase (tạo Project miễn phí) → vào mục <strong>SQL Editor</strong> → bấm <strong>Copy SQL tạo bảng (1 click)</strong> ở trên, dán vào và bấm <strong>Run</strong>.</li>
-            <li>Vào <strong>Project Settings → API</strong>, copy <strong>Project URL</strong> và <strong>Publishable / anon key</strong> dán vào ô trên.</li>
-            <li>Đặt một <strong>Mã gia đình</strong> chung rồi bấm <strong>Lưu & Đồng bộ 2 chiều ngay</strong>. Sau đó bấm <strong>Copy Link cài nhanh</strong> gửi sang máy con mở 1 lần là xong!</li>
+            <li>Tạo Project miễn phí trên Supabase → mở <strong>SQL Editor</strong> → bấm <strong>Copy SQL tạo bảng (1 click)</strong>, dán vào và bấm <strong>Run</strong>.</li>
+            <li>Vào <strong>Project Settings → API</strong>, copy <strong>Project URL</strong> & <strong>Publishable / anon key</strong> dán vào ô trên.</li>
+            <li>Để <strong>mọi máy khác không phải nhập URL/Key nữa</strong>: dán 2 giá trị đó vào <code>DEFAULT_SUPABASE</code> trong <code>index.html</code> (hoặc bấm <strong>📦 Copy cấu hình nhúng sẵn vào Git</strong>) rồi push lên GitHub — từ đó bất kỳ máy nào chỉ cần nhập <strong>Mã gia đình</strong> ngay ngoài Trang chủ!</li>
           </ol>
         </div>
 
@@ -3939,6 +3954,12 @@
     /* =====================================================================
        SECTION F: APPLICATION STATE, RENDERING & LOCALSTORAGE
        ===================================================================== */
+    // Nhúng sẵn Project URL & Anon/Publishable Key (an toàn cho frontend nhờ RLS)
+    // để mọi thiết bị chỉ cần nhập đúng "Mã gia đình" là đồng bộ tự động!
+    const DEFAULT_SUPABASE = {
+      url: '',
+      key: ''
+    };
     const STORAGE_KEY = 'GDPT2018_Math123_State_v1';
     const appState = loadStorage();
 
@@ -3983,6 +4004,20 @@
     function updateHeader() {
       document.getElementById('hdr-stars').textContent = appState.stars;
       document.getElementById('hdr-exams-count').textContent = appState.history.length;
+      const badge = document.getElementById('home-sync-badge');
+      if (badge) {
+        const cfg = getSupabaseConfig();
+        if (isSupabaseConfigured()) {
+          badge.className = 'badge badge-green';
+          badge.textContent = `☁️ Sẵn sàng (${cfg.familyCode})`;
+        } else if (cfg.url && cfg.key) {
+          badge.className = 'badge badge-blue';
+          badge.textContent = 'Nhập Mã gia đình để bật';
+        } else {
+          badge.className = 'badge badge-amber';
+          badge.textContent = 'Chưa gắn Supabase';
+        }
+      }
     }
 
     function showView(viewName) {
@@ -4058,6 +4093,11 @@
       document.getElementById('exam-preview-time').textContent = `${activeSet.minutes(appState.grade)} phút`;
       document.getElementById('exam-preview-structure').textContent = activeSet.id === 'set5' ? '8 câu (4đ TN + 6đ TL)' : '12 câu (5đ TN + 5đ TL)';
       document.getElementById('exam-preview-matrix').textContent = activeSet.matrixText;
+
+      const homeFc = document.getElementById('home-family-code');
+      const homeSn = document.getElementById('home-student-name');
+      if (homeFc && homeFc.value !== (appState.sbFamilyCode || '')) homeFc.value = appState.sbFamilyCode || '';
+      if (homeSn && homeSn.value !== (appState.studentName || 'Bé yêu')) homeSn.value = appState.studentName || 'Bé yêu';
 
       const topics = getTopicsFor(appState.grade, appState.semester);
       const grid = document.getElementById('topics-grid');
@@ -4730,7 +4770,7 @@
     function updateStudentName(val) {
       appState.studentName = (val || '').trim() || 'Bé yêu';
       saveStorage();
-      ['student-name-input', 'cloud-student-name', 'sb-student-name'].forEach(id => {
+      ['student-name-input', 'cloud-student-name', 'sb-student-name', 'home-student-name'].forEach(id => {
         const el = document.getElementById(id);
         if (el && el.value !== val) el.value = val;
       });
@@ -4758,8 +4798,8 @@
       if (wInput) wInput.value = appState.cloudUrl || '';
       if (sbFc) sbFc.value = appState.sbFamilyCode || '';
       if (sbSn) sbSn.value = appState.studentName || 'Bé yêu';
-      if (sbUrl) sbUrl.value = appState.sbUrl || '';
-      if (sbKey) sbKey.value = appState.sbKey || '';
+      if (sbUrl) sbUrl.value = appState.sbUrl || DEFAULT_SUPABASE.url || '';
+      if (sbKey) sbKey.value = appState.sbKey || DEFAULT_SUPABASE.key || '';
 
       const banner = document.getElementById('sync-alert-banner');
       if (bannerText) {
@@ -5075,8 +5115,17 @@ function doGet() {
       return String(code || '').trim().toLowerCase().replace(/\s+/g, '');
     }
 
+    function getSupabaseConfig() {
+      return {
+        url: (appState.sbUrl || DEFAULT_SUPABASE.url || '').trim().replace(/\/+$/, ''),
+        key: (appState.sbKey || DEFAULT_SUPABASE.key || '').trim(),
+        familyCode: normFamilyCode(appState.sbFamilyCode)
+      };
+    }
+
     function isSupabaseConfigured() {
-      return Boolean(appState.sbUrl && appState.sbKey && appState.sbFamilyCode && appState.sbFamilyCode.length >= 3);
+      const cfg = getSupabaseConfig();
+      return Boolean(cfg.url && cfg.key && cfg.familyCode && cfg.familyCode.length >= 3);
     }
 
     function buildSupabaseHeaders(sbKey, extra = {}) {
@@ -5089,11 +5138,10 @@ function doGet() {
 
     async function pushRecordsToSupabase(records) {
       if (!isSupabaseConfigured() || !Array.isArray(records) || records.length === 0) return false;
-      const base = appState.sbUrl.replace(/\/+$/, '');
-      const fc = normFamilyCode(appState.sbFamilyCode);
+      const cfg = getSupabaseConfig();
       const rows = records.map(r => ({
         uid: r.uid || `${r.ts || Date.now()}_${r.grade}_${r.score}`,
-        family_code: fc,
+        family_code: cfg.familyCode,
         ts: r.ts || Date.now(),
         date_str: r.date || '',
         student: r.student || appState.studentName || 'Bé yêu',
@@ -5109,9 +5157,9 @@ function doGet() {
         practice_correct: Number(appState.practiceCorrect || 0)
       }));
       try {
-        const resp = await fetch(`${base}/rest/v1/math_results?on_conflict=uid`, {
+        const resp = await fetch(`${cfg.url}/rest/v1/math_results?on_conflict=uid`, {
           method: 'POST',
-          headers: buildSupabaseHeaders(appState.sbKey, {
+          headers: buildSupabaseHeaders(cfg.key, {
             'Content-Type': 'application/json',
             'Prefer': 'resolution=ignore-duplicates,return=minimal'
           }),
@@ -5125,6 +5173,7 @@ function doGet() {
 
     async function syncSupabaseTwoWay(silent = false) {
       const statusEl = document.getElementById('sb-status-msg');
+      const cfg = getSupabaseConfig();
       if (!isSupabaseConfigured()) {
         if (!silent && statusEl) statusEl.textContent = '⚠️ Vui lòng nhập đủ Mã gia đình (>= 3 ký tự), Supabase URL và Key.';
         return;
@@ -5136,10 +5185,9 @@ function doGet() {
           await pushRecordsToSupabase(appState.history);
         }
         // 2. Kéo toàn bộ bài thuộc Mã gia đình về máy
-        const base = appState.sbUrl.replace(/\/+$/, '');
-        const fc = encodeURIComponent(normFamilyCode(appState.sbFamilyCode));
-        const resp = await fetch(`${base}/rest/v1/math_results?family_code=eq.${fc}&order=ts.desc&limit=150`, {
-          headers: buildSupabaseHeaders(appState.sbKey)
+        const fc = encodeURIComponent(cfg.familyCode);
+        const resp = await fetch(`${cfg.url}/rest/v1/math_results?family_code=eq.${fc}&order=ts.desc&limit=150`, {
+          headers: buildSupabaseHeaders(cfg.key)
         });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const rows = await resp.json();
@@ -5163,7 +5211,6 @@ function doGet() {
         };
         const { added } = mergeExternalPayload(payload);
 
-        // Cập nhật sao cao nhất ghi nhận trên DB nếu máy mới mở lần đầu
         const maxDbStars = rows.reduce((m, r) => Math.max(m, Number(r.stars_total || 0)), 0);
         if (maxDbStars > appState.stars) {
           appState.stars = maxDbStars;
@@ -5172,7 +5219,7 @@ function doGet() {
         }
 
         if (!silent) {
-          openHistoryModal('stats', `⚡ Đồng bộ Supabase thành công (Mã gia đình: ${appState.sbFamilyCode}): hiện có ${appState.history.length} bài thi (vừa tải thêm ${added} bài mới)!`);
+          openHistoryModal('stats', `⚡ Đồng bộ Supabase thành công (Mã gia đình: ${cfg.familyCode}): hiện có ${appState.history.length} bài thi (vừa tải thêm ${added} bài mới)!`);
         }
       } catch (e) {
         if (!silent && statusEl) {
@@ -5181,11 +5228,42 @@ function doGet() {
       }
     }
 
+    function quickConnectFamilySync() {
+      const fc = normFamilyCode(document.getElementById('home-family-code').value);
+      const sn = (document.getElementById('home-student-name').value || '').trim() || 'Bé yêu';
+      if (!fc || fc.length < 3) {
+        alert('Vui lòng nhập Mã gia đình ít nhất 3 ký tự (VD: minhanh2026) để dùng chung trên các máy!');
+        return;
+      }
+      appState.sbFamilyCode = fc;
+      updateStudentName(sn);
+      saveStorage();
+      updateHeader();
+
+      const cfg = getSupabaseConfig();
+      if (cfg.url && cfg.key) {
+        syncSupabaseTwoWay(false);
+      } else {
+        openHistoryModal('cloud', 'ℹ️ Cần dán Supabase URL & Anon Key 1 lần (hoặc gắn vào DEFAULT_SUPABASE trong index.html để mọi máy chỉ cần nhập Mã gia đình).');
+      }
+    }
+
+    function copyDefaultSupabaseSnippet() {
+      const url = (document.getElementById('sb-url-input').value || appState.sbUrl || DEFAULT_SUPABASE.url || '').trim().replace(/\/+$/, '');
+      const key = (document.getElementById('sb-key-input').value || appState.sbKey || DEFAULT_SUPABASE.key || '').trim();
+      if (!url || !key) {
+        document.getElementById('sb-status-msg').textContent = '⚠️ Hãy dán Supabase Project URL và Key vào 2 ô trên trước.';
+        return;
+      }
+      const snippet = `const DEFAULT_SUPABASE = {\n  url: '${url}',\n  key: '${key}'\n};`;
+      copyTextSafe(snippet, 'sb-status-msg', '✅ Đã copy đoạn DEFAULT_SUPABASE! Thay thế đoạn này trong index.html và push lên Git là mọi máy không cần cài lại nữa.');
+    }
+
     function saveAndSyncSupabase() {
       const fc = normFamilyCode(document.getElementById('sb-family-code').value);
       const sn = (document.getElementById('sb-student-name').value || '').trim() || 'Bé yêu';
-      const url = (document.getElementById('sb-url-input').value || '').trim().replace(/\/+$/, '');
-      const key = (document.getElementById('sb-key-input').value || '').trim();
+      const url = (document.getElementById('sb-url-input').value || DEFAULT_SUPABASE.url || '').trim().replace(/\/+$/, '');
+      const key = (document.getElementById('sb-key-input').value || DEFAULT_SUPABASE.key || '').trim();
       const statusEl = document.getElementById('sb-status-msg');
 
       if (!fc || fc.length < 3 || !url || !key) {
@@ -5195,18 +5273,19 @@ function doGet() {
 
       appState.sbFamilyCode = fc;
       appState.studentName = sn;
-      appState.sbUrl = url;
-      appState.sbKey = key;
+      appState.sbUrl = url === DEFAULT_SUPABASE.url ? '' : url;
+      appState.sbKey = key === DEFAULT_SUPABASE.key ? '' : key;
       saveStorage();
       updateStudentName(sn);
+      updateHeader();
       syncSupabaseTwoWay(false);
     }
 
     function copySupabaseSetupLink() {
       const fc = normFamilyCode(document.getElementById('sb-family-code').value || appState.sbFamilyCode);
       const sn = (document.getElementById('sb-student-name').value || appState.studentName || 'Bé yêu').trim();
-      const url = (document.getElementById('sb-url-input').value || appState.sbUrl || '').trim().replace(/\/+$/, '');
-      const key = (document.getElementById('sb-key-input').value || appState.sbKey || '').trim();
+      const url = (document.getElementById('sb-url-input').value || appState.sbUrl || DEFAULT_SUPABASE.url || '').trim().replace(/\/+$/, '');
+      const key = (document.getElementById('sb-key-input').value || appState.sbKey || DEFAULT_SUPABASE.key || '').trim();
       const statusEl = document.getElementById('sb-status-msg');
 
       if (!fc || fc.length < 3 || !url || !key) {
