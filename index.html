@@ -1239,6 +1239,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <h2 class="section-title" style="margin:0;">📖 Đáp Án & Lời Giải Chi Tiết Từng Câu</h2>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openHistoryModal('stats')">📊 Xem Lịch Sử Đã Lưu</button>
           <button class="btn btn-amber" onclick="startPeriodicExam()">🔀 Làm đề mới</button>
           <button class="btn btn-ghost" onclick="goHome()">🏠 Về màn hình chính</button>
         </div>
@@ -1260,7 +1261,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px;">
         <div>
           <h3 style="margin:0; font-size:1.2rem; font-weight:900; color:#1e3a8a;">📊 Thống Kê, Lịch Sử Thi & Đồng Bộ Nhiều Máy</h3>
-          <div style="font-size:0.78rem; font-weight:700; color:#475569;">Gộp kết quả từ máy con sang máy bố mẹ bằng Link/Mã hoặc tự động qua Google Sheets</div>
+          <div style="font-size:0.78rem; font-weight:700; color:#475569;">Tự động lưu lịch sử khi nộp bài • Đồng bộ 2 chiều qua Supabase DB hoặc Link gộp</div>
         </div>
         <button class="btn-icon" onclick="closeHistoryModal()">✕</button>
       </div>
@@ -1269,8 +1270,8 @@
 
       <div class="modal-tabs">
         <button class="modal-tab-btn active" id="mtab-btn-stats" onclick="switchHistoryTab('stats')">📈 Thống kê & Lịch sử</button>
-        <button class="modal-tab-btn" id="mtab-btn-transfer" onclick="switchHistoryTab('transfer')">🔗 Gộp từ máy khác</button>
-        <button class="modal-tab-btn" id="mtab-btn-cloud" onclick="switchHistoryTab('cloud')">☁️ Đồng bộ Google Sheets</button>
+        <button class="modal-tab-btn" id="mtab-btn-cloud" onclick="switchHistoryTab('cloud')">⚡ Supabase DB (2 chiều)</button>
+        <button class="modal-tab-btn" id="mtab-btn-transfer" onclick="switchHistoryTab('transfer')">🔗 Gộp Link / File</button>
       </div>
 
       <!-- TAB 1: THỐNG KÊ & LỊCH SỬ -->
@@ -1313,41 +1314,80 @@
         </div>
       </div>
 
-      <!-- TAB 3: ĐỒNG BỘ TỰ ĐỘNG QUA GOOGLE SHEETS -->
+      <!-- TAB 3: ĐỒNG BỘ 2 CHIỀU QUA SUPABASE DB (& TÙY CHỌN GOOGLE SHEETS) -->
       <div id="mtab-cloud" class="hidden">
-        <div class="sync-box" style="background:#eff6ff; border-color:#93c5fd;">
-          <div style="font-weight:900; color:#1e3a8a; margin-bottom:6px;">☁️ Tự động lưu & Thống kê từ mọi máy qua Google Sheets (Miễn phí 100%)</div>
+        <div class="sync-box" style="background:linear-gradient(135deg, #ecfdf5 0%, #eff6ff 100%); border-color:#34d399;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+            <div style="font-weight:900; color:#065f46; font-size:1rem;">⚡ Supabase DB — Lưu lịch sử khi nộp bài & Đồng bộ 2 chiều</div>
+            <span class="badge badge-green">Khuyên dùng • Miễn phí</span>
+          </div>
           <p style="margin:0 0 10px; font-size:0.82rem; font-weight:700; color:#334155;">
-            Khi cấu hình xong, con làm bài ở <strong>bất kỳ điện thoại, iPad hay máy tính nào</strong>, kết quả sẽ tự động gửi thẳng về Google Sheet của Bố Mẹ!
+            Chỉ cần dùng chung <strong>Mã gia đình</strong> (VD: <code>minhanh2026</code>), khi con bấm <strong>Nộp bài</strong> ở bất kỳ máy nào, điểm sẽ tự lưu lên DB và hiện ngay trên máy Bố Mẹ!
           </p>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px; margin-bottom:8px;">
+            <div>
+              <label style="font-size:0.78rem; font-weight:800; color:#1e293b; display:block; margin-bottom:3px;">👨‍👩‍👧 Mã gia đình (bắt buộc, >= 3 ký tự):</label>
+              <input type="text" id="sb-family-code" class="text-field" placeholder="VD: minhanh2026">
+            </div>
+            <div>
+              <label style="font-size:0.78rem; font-weight:800; color:#1e293b; display:block; margin-bottom:3px;">🧒 Tên bé:</label>
+              <input type="text" id="sb-student-name" class="text-field" placeholder="VD: Bé Minh Anh" oninput="updateStudentName(this.value)">
+            </div>
+          </div>
+
           <div style="margin-bottom:8px;">
-            <label style="font-size:0.8rem; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">Tên bé hiển thị trên bảng thống kê:</label>
-            <input type="text" id="cloud-student-name" class="text-field" placeholder="VD: Bé Minh Anh" oninput="updateStudentName(this.value)">
+            <label style="font-size:0.78rem; font-weight:800; color:#1e293b; display:block; margin-bottom:3px;">Supabase Project URL:</label>
+            <input type="text" id="sb-url-input" class="text-field" placeholder="VD: abcxyz.supabase.co (có https://)">
           </div>
+
           <div style="margin-bottom:10px;">
-            <label style="font-size:0.8rem; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">Google Apps Script Web App URL:</label>
-            <input type="text" id="cloud-webhook-url" class="text-field" placeholder="Dán link Web App (script.google.com/macros/s/.../exec)">
+            <label style="font-size:0.78rem; font-weight:800; color:#1e293b; display:block; margin-bottom:3px;">Supabase Anon / Publishable Key:</label>
+            <input type="text" id="sb-key-input" class="text-field" placeholder="Dán anon public key (eyJ...) hoặc sb_publishable_...">
           </div>
+
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="btn btn-primary" style="padding:9px 14px; font-size:0.85rem;" onclick="saveCloudConfig()">💾 Lưu cấu hình Cloud</button>
-            <button class="btn btn-emerald" style="padding:9px 14px; font-size:0.85rem;" onclick="pullCloudHistory()">🔄 Tải thống kê từ Google Sheets</button>
-            <button class="btn btn-amber" style="padding:9px 14px; font-size:0.85rem;" onclick="copyCloudSetupLink()">🔗 Tạo link cài sẵn cho máy con</button>
+            <button class="btn btn-emerald" style="padding:9px 14px; font-size:0.86rem;" onclick="saveAndSyncSupabase()">💾 Lưu & Đồng bộ 2 chiều ngay</button>
+            <button class="btn btn-primary" style="padding:9px 14px; font-size:0.86rem;" onclick="syncSupabaseTwoWay(false)">🔄 Tải lại từ DB</button>
+            <button class="btn btn-amber" style="padding:9px 14px; font-size:0.86rem;" onclick="copySupabaseSetupLink()">🔗 Copy Link cài nhanh máy khác</button>
           </div>
-          <div id="cloud-status-msg" style="font-size:0.8rem; font-weight:800; color:#1e40af; margin-top:8px;"></div>
+          <div id="sb-status-msg" style="font-size:0.82rem; font-weight:800; color:#065f46; margin-top:8px;"></div>
         </div>
 
         <div class="sync-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-            <strong style="font-size:0.86rem; color:#0f172a;">🛠️ Hướng dẫn tạo Google Sheets trong 2 phút:</strong>
-            <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.78rem;" onclick="copyAppsScriptCode()">📋 Copy code Apps Script</button>
+            <strong style="font-size:0.86rem; color:#0f172a;">🛠️ Cài đặt Supabase miễn phí (1 lần duy nhất trong 2 phút):</strong>
+            <button class="btn btn-primary" style="padding:6px 12px; font-size:0.8rem;" onclick="copySupabaseSql()">📋 Copy SQL tạo bảng (1 click)</button>
           </div>
           <ol style="margin:0; padding-left:18px; font-size:0.8rem; font-weight:700; color:#475569; line-height:1.55;">
-            <li>Tạo 1 Google Sheet mới → Chọn menu <strong>Tiện ích mở rộng (Extensions) → Apps Script</strong>.</li>
-            <li>Xoá code cũ, dán đoạn code vừa Copy vào → Bấm Lưu.</li>
-            <li>Chọn <strong>Triển khai (Deploy) → Tùy chọn triển khai mới → Loại: Ứng dụng web (Web app)</strong>, quyền truy cập: <strong>Bất kỳ ai (Anyone)</strong> → Copy URL dán vào ô trên.</li>
-            <li>Bấm <strong>"Tạo link cài sẵn cho máy con"</strong> và gửi cho máy con mở 1 lần là xong!</li>
+            <li>Đăng nhập Supabase (tạo Project miễn phí) → vào mục <strong>SQL Editor</strong> → bấm <strong>Copy SQL tạo bảng (1 click)</strong> ở trên, dán vào và bấm <strong>Run</strong>.</li>
+            <li>Vào <strong>Project Settings → API</strong>, copy <strong>Project URL</strong> và <strong>Publishable / anon key</strong> dán vào ô trên.</li>
+            <li>Đặt một <strong>Mã gia đình</strong> chung rồi bấm <strong>Lưu & Đồng bộ 2 chiều ngay</strong>. Sau đó bấm <strong>Copy Link cài nhanh</strong> gửi sang máy con mở 1 lần là xong!</li>
           </ol>
         </div>
+
+        <details style="margin-top:8px;">
+          <summary style="cursor:pointer; font-weight:800; font-size:0.84rem; color:#475569; padding:8px 12px; background:#f1f5f9; border-radius:12px;">
+            📄 Tuỳ chọn khác: Đồng bộ qua Google Sheets (Apps Script)
+          </summary>
+          <div class="sync-box" style="margin-top:8px; background:#eff6ff; border-color:#93c5fd;">
+            <div style="margin-bottom:8px;">
+              <label style="font-size:0.8rem; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">Tên bé hiển thị:</label>
+              <input type="text" id="cloud-student-name" class="text-field" placeholder="VD: Bé Minh Anh" oninput="updateStudentName(this.value)">
+            </div>
+            <div style="margin-bottom:10px;">
+              <label style="font-size:0.8rem; font-weight:800; color:#1e293b; display:block; margin-bottom:4px;">Google Apps Script Web App URL:</label>
+              <input type="text" id="cloud-webhook-url" class="text-field" placeholder="Dán link Web App (script.google.com/macros/s/.../exec)">
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button class="btn btn-primary" style="padding:8px 12px; font-size:0.82rem;" onclick="saveCloudConfig()">💾 Lưu Sheets URL</button>
+              <button class="btn btn-emerald" style="padding:8px 12px; font-size:0.82rem;" onclick="pullCloudHistory()">🔄 Tải từ Sheets</button>
+              <button class="btn btn-amber" style="padding:8px 12px; font-size:0.82rem;" onclick="copyCloudSetupLink()">🔗 Link cài máy con</button>
+              <button class="btn btn-ghost" style="padding:8px 12px; font-size:0.82rem;" onclick="copyAppsScriptCode()">📋 Copy Apps Script</button>
+            </div>
+            <div id="cloud-status-msg" style="font-size:0.8rem; font-weight:800; color:#1e40af; margin-top:8px;"></div>
+          </div>
+        </details>
       </div>
 
       <div style="display:flex; justify-content:space-between; margin-top:14px; gap:10px;">
@@ -3917,6 +3957,9 @@
             practiceCorrect: parsed.practiceCorrect || 0,
             studentName: parsed.studentName || 'Bé yêu',
             cloudUrl: parsed.cloudUrl || '',
+            sbUrl: parsed.sbUrl || '',
+            sbKey: parsed.sbKey || '',
+            sbFamilyCode: parsed.sbFamilyCode || '',
             mergedSyncIds: Array.isArray(parsed.mergedSyncIds) ? parsed.mergedSyncIds : [],
             history: Array.isArray(parsed.history) ? parsed.history : []
           };
@@ -3925,7 +3968,9 @@
       return {
         grade: 1, semester: 'all', practiceLevel: 0, examSetId: 'set1',
         stars: 0, practiceTotal: 0, practiceCorrect: 0,
-        studentName: 'Bé yêu', cloudUrl: '', mergedSyncIds: [], history: []
+        studentName: 'Bé yêu', cloudUrl: '',
+        sbUrl: '', sbKey: '', sbFamilyCode: '',
+        mergedSyncIds: [], history: []
       };
     }
 
@@ -4567,6 +4612,11 @@
       updateHeader();
       pushRecordToCloud(record);
 
+      const sbReady = isSupabaseConfigured();
+      const saveStatusInit = sbReady
+        ? `⏳ Đã lưu lịch sử vào máy. Đang tự động đẩy lên Supabase (Mã gia đình: ${appState.sbFamilyCode})...`
+        : `✅ Đã tự động lưu bài thi vào Lịch sử máy này! (Bật <strong>Supabase DB</strong> nếu muốn đồng bộ sang máy Bố Mẹ)`;
+
       // Render Summary
       const summaryCard = document.getElementById('report-summary-card');
       summaryCard.innerHTML = `
@@ -4576,8 +4626,11 @@
         <div class="big-score">${String(totalScore).replace('.', ',')} / 10 điểm</div>
         <div class="tt27-rank ${rankClass}">Xếp loại (TT 27/2020): ${rankText}</div>
         <p style="margin:6px auto 12px; max-width:620px; font-weight:700; color:#334155;">${comment}</p>
-        <div style="font-size:0.88rem; font-weight:800; color:#1e40af; margin-bottom:14px;">
+        <div style="font-size:0.88rem; font-weight:800; color:#1e40af; margin-bottom:10px;">
           ⏱️ Thời gian làm bài: ${spentMin} phút ${spentRem} giây • 🎁 Thưởng thêm: +${bonusStars} ⭐
+        </div>
+        <div id="report-save-status" style="background:#ecfdf5; border:2px solid #6ee7b7; color:#065f46; border-radius:12px; padding:8px 12px; font-size:0.84rem; font-weight:800; margin:0 auto 14px; max-width:620px;">
+          ${saveStatusInit}
         </div>
 
         <div class="strand-stats">
@@ -4642,6 +4695,20 @@
       }).join('');
 
       showView('report');
+      if (sbReady) {
+        pushRecordsToSupabase([record]).then(ok => {
+          const stEl = document.getElementById('report-save-status');
+          if (!stEl) return;
+          if (ok) {
+            stEl.innerHTML = `☁️ Đã lưu lịch sử bài thi lên <strong>Supabase DB</strong> thành công (Mã gia đình: <strong>${appState.sbFamilyCode}</strong>)!`;
+          } else {
+            stEl.style.background = '#fffbeb';
+            stEl.style.borderColor = '#fcd34d';
+            stEl.style.color = '#92400e';
+            stEl.innerHTML = `⚠️ Đã lưu lịch sử trên máy này, chưa đẩy được lên Supabase lúc này. Bấm "Đồng bộ 2 chiều" khi có mạng.`;
+          }
+        });
+      }
     }
 
     /* ---------------- HISTORY, STATS & CROSS-DEVICE SYNC ---------------- */
@@ -4663,10 +4730,10 @@
     function updateStudentName(val) {
       appState.studentName = (val || '').trim() || 'Bé yêu';
       saveStorage();
-      const el1 = document.getElementById('student-name-input');
-      const el2 = document.getElementById('cloud-student-name');
-      if (el1 && el1.value !== val) el1.value = val;
-      if (el2 && el2.value !== val) el2.value = val;
+      ['student-name-input', 'cloud-student-name', 'sb-student-name'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value !== val) el.value = val;
+      });
     }
 
     function switchHistoryTab(tabName) {
@@ -4681,9 +4748,18 @@
       const sInput = document.getElementById('student-name-input');
       const cInput = document.getElementById('cloud-student-name');
       const wInput = document.getElementById('cloud-webhook-url');
+      const sbFc = document.getElementById('sb-family-code');
+      const sbSn = document.getElementById('sb-student-name');
+      const sbUrl = document.getElementById('sb-url-input');
+      const sbKey = document.getElementById('sb-key-input');
+
       if (sInput) sInput.value = appState.studentName || 'Bé yêu';
       if (cInput) cInput.value = appState.studentName || 'Bé yêu';
       if (wInput) wInput.value = appState.cloudUrl || '';
+      if (sbFc) sbFc.value = appState.sbFamilyCode || '';
+      if (sbSn) sbSn.value = appState.studentName || 'Bé yêu';
+      if (sbUrl) sbUrl.value = appState.sbUrl || '';
+      if (sbKey) sbKey.value = appState.sbKey || '';
 
       const banner = document.getElementById('sync-alert-banner');
       if (bannerText) {
@@ -4994,12 +5070,215 @@ function doGet() {
       copyTextSafe(code, 'cloud-status-msg', '✅ Đã copy code Google Apps Script! Hãy dán vào Apps Script của Google Sheet.');
     }
 
+    /* --- SUPABASE DB TWO-WAY SYNC (PURE FETCH REST API) --- */
+    function normFamilyCode(code) {
+      return String(code || '').trim().toLowerCase().replace(/\s+/g, '');
+    }
+
+    function isSupabaseConfigured() {
+      return Boolean(appState.sbUrl && appState.sbKey && appState.sbFamilyCode && appState.sbFamilyCode.length >= 3);
+    }
+
+    function buildSupabaseHeaders(sbKey, extra = {}) {
+      const headers = { 'apikey': sbKey, ...extra };
+      if (sbKey.startsWith('eyJ')) {
+        headers['Authorization'] = `Bearer ${sbKey}`;
+      }
+      return headers;
+    }
+
+    async function pushRecordsToSupabase(records) {
+      if (!isSupabaseConfigured() || !Array.isArray(records) || records.length === 0) return false;
+      const base = appState.sbUrl.replace(/\/+$/, '');
+      const fc = normFamilyCode(appState.sbFamilyCode);
+      const rows = records.map(r => ({
+        uid: r.uid || `${r.ts || Date.now()}_${r.grade}_${r.score}`,
+        family_code: fc,
+        ts: r.ts || Date.now(),
+        date_str: r.date || '',
+        student: r.student || appState.studentName || 'Bé yêu',
+        device: r.device || '',
+        grade: Number(r.grade || 1),
+        semester: r.semester || 'Cả năm',
+        set_name: r.setName || 'Đề thi',
+        score: Number(r.score || 0),
+        rank: r.rank || '',
+        spent: r.spent || '',
+        stars_total: Number(appState.stars || 0),
+        practice_total: Number(appState.practiceTotal || 0),
+        practice_correct: Number(appState.practiceCorrect || 0)
+      }));
+      try {
+        const resp = await fetch(`${base}/rest/v1/math_results?on_conflict=uid`, {
+          method: 'POST',
+          headers: buildSupabaseHeaders(appState.sbKey, {
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=ignore-duplicates,return=minimal'
+          }),
+          body: JSON.stringify(rows)
+        });
+        return resp.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function syncSupabaseTwoWay(silent = false) {
+      const statusEl = document.getElementById('sb-status-msg');
+      if (!isSupabaseConfigured()) {
+        if (!silent && statusEl) statusEl.textContent = '⚠️ Vui lòng nhập đủ Mã gia đình (>= 3 ký tự), Supabase URL và Key.';
+        return;
+      }
+      if (!silent && statusEl) statusEl.textContent = '⏳ Đang đồng bộ 2 chiều với Supabase DB...';
+      try {
+        // 1. Đẩy các bài đang lưu cục bộ lên Supabase (bỏ qua trùng uid)
+        if (appState.history && appState.history.length > 0) {
+          await pushRecordsToSupabase(appState.history);
+        }
+        // 2. Kéo toàn bộ bài thuộc Mã gia đình về máy
+        const base = appState.sbUrl.replace(/\/+$/, '');
+        const fc = encodeURIComponent(normFamilyCode(appState.sbFamilyCode));
+        const resp = await fetch(`${base}/rest/v1/math_results?family_code=eq.${fc}&order=ts.desc&limit=150`, {
+          headers: buildSupabaseHeaders(appState.sbKey)
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const rows = await resp.json();
+        if (!Array.isArray(rows)) throw new Error('Invalid response');
+
+        const payload = {
+          v: 1,
+          h: rows.map(r => ({
+            u: r.uid,
+            t: Number(r.ts || 0),
+            d: r.date_str || '',
+            s: r.student || 'Bé yêu',
+            dv: r.device || '',
+            g: Number(r.grade || 1),
+            sm: r.semester || 'Cả năm',
+            n: r.set_name || 'Đề thi',
+            sc: Number(r.score || 0),
+            r: r.rank || '',
+            sp: r.spent || ''
+          }))
+        };
+        const { added } = mergeExternalPayload(payload);
+
+        // Cập nhật sao cao nhất ghi nhận trên DB nếu máy mới mở lần đầu
+        const maxDbStars = rows.reduce((m, r) => Math.max(m, Number(r.stars_total || 0)), 0);
+        if (maxDbStars > appState.stars) {
+          appState.stars = maxDbStars;
+          saveStorage();
+          updateHeader();
+        }
+
+        if (!silent) {
+          openHistoryModal('stats', `⚡ Đồng bộ Supabase thành công (Mã gia đình: ${appState.sbFamilyCode}): hiện có ${appState.history.length} bài thi (vừa tải thêm ${added} bài mới)!`);
+        }
+      } catch (e) {
+        if (!silent && statusEl) {
+          statusEl.textContent = `❌ Lỗi kết nối Supabase (${e.message}). Kiểm tra lại URL, Key và đảm bảo bạn đã chạy SQL tạo bảng math_results.`;
+        }
+      }
+    }
+
+    function saveAndSyncSupabase() {
+      const fc = normFamilyCode(document.getElementById('sb-family-code').value);
+      const sn = (document.getElementById('sb-student-name').value || '').trim() || 'Bé yêu';
+      const url = (document.getElementById('sb-url-input').value || '').trim().replace(/\/+$/, '');
+      const key = (document.getElementById('sb-key-input').value || '').trim();
+      const statusEl = document.getElementById('sb-status-msg');
+
+      if (!fc || fc.length < 3 || !url || !key) {
+        statusEl.textContent = '⚠️ Vui lòng điền đủ Mã gia đình (>= 3 ký tự), Supabase Project URL và Key!';
+        return;
+      }
+
+      appState.sbFamilyCode = fc;
+      appState.studentName = sn;
+      appState.sbUrl = url;
+      appState.sbKey = key;
+      saveStorage();
+      updateStudentName(sn);
+      syncSupabaseTwoWay(false);
+    }
+
+    function copySupabaseSetupLink() {
+      const fc = normFamilyCode(document.getElementById('sb-family-code').value || appState.sbFamilyCode);
+      const sn = (document.getElementById('sb-student-name').value || appState.studentName || 'Bé yêu').trim();
+      const url = (document.getElementById('sb-url-input').value || appState.sbUrl || '').trim().replace(/\/+$/, '');
+      const key = (document.getElementById('sb-key-input').value || appState.sbKey || '').trim();
+      const statusEl = document.getElementById('sb-status-msg');
+
+      if (!fc || fc.length < 3 || !url || !key) {
+        statusEl.textContent = '⚠️ Hãy nhập đủ Mã gia đình, Supabase URL và Key trước khi tạo link!';
+        return;
+      }
+      const cfg = utf8ToB64(JSON.stringify({ fc, sn, su: url, sk: key }));
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      copyTextSafe(`${baseUrl}?sbcfg=${encodeURIComponent(cfg)}`, 'sb-status-msg', '✅ Đã copy Link cài nhanh Supabase! Gửi link này cho máy khác mở 1 lần là tự đồng bộ.');
+    }
+
+    function copySupabaseSql() {
+      const sql = `create table if not exists public.math_results (
+  uid text primary key,
+  family_code text not null,
+  ts bigint not null default 0,
+  date_str text not null,
+  student text not null default 'Bé yêu',
+  device text default '',
+  grade int not null,
+  semester text not null,
+  set_name text not null,
+  score numeric(4,1) not null,
+  rank text not null,
+  spent text default '',
+  stars_total int default 0,
+  practice_total int default 0,
+  practice_correct int default 0,
+  created_at timestamptz default now()
+);
+
+create index if not exists idx_math_results_family_ts
+  on public.math_results (family_code, ts desc);
+
+alter table public.math_results enable row level security;
+
+create policy "Allow public insert math_results"
+  on public.math_results for insert
+  to anon, authenticated
+  with check (char_length(family_code) >= 3);
+
+create policy "Allow public select math_results"
+  on public.math_results for select
+  to anon, authenticated
+  using (true);`;
+      copyTextSafe(sql, 'sb-status-msg', '✅ Đã copy đoạn SQL tạo bảng! Dán vào Supabase SQL Editor rồi bấm Run.');
+    }
+
     function handleUrlSyncParams() {
-      if (typeof window === 'undefined' || !window.location || !window.location.search) return;
+      if (typeof window === 'undefined' || !window.location || !window.location.search) {
+        if (isSupabaseConfigured()) syncSupabaseTwoWay(true);
+        return;
+      }
       const params = new URLSearchParams(window.location.search);
       const syncCode = params.get('sync');
       const cfgCode = params.get('cfg');
-      if (syncCode) {
+      const sbCfgCode = params.get('sbcfg');
+      if (sbCfgCode) {
+        try {
+          const cfg = JSON.parse(b64ToUtf8(sbCfgCode));
+          if (cfg.fc) appState.sbFamilyCode = normFamilyCode(cfg.fc);
+          if (cfg.sn) appState.studentName = cfg.sn;
+          if (cfg.su) appState.sbUrl = cfg.su;
+          if (cfg.sk) appState.sbKey = cfg.sk;
+          saveStorage();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+          openHistoryModal('cloud', `⚡ Đã kích hoạt Supabase DB cho gia đình "${appState.sbFamilyCode}"! Đang đồng bộ dữ liệu...`);
+          syncSupabaseTwoWay(false);
+        } catch (e) {}
+      } else if (syncCode) {
         try {
           const payload = parseSyncText(syncCode);
           const { added } = mergeExternalPayload(payload);
@@ -5019,6 +5298,8 @@ function doGet() {
           }
           openHistoryModal('cloud', `☁️ Đã kích hoạt đồng bộ tự động Google Sheets cho bé "${appState.studentName}"!`);
         } catch (e) {}
+      } else if (isSupabaseConfigured()) {
+        syncSupabaseTwoWay(true);
       }
     }
 
